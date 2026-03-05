@@ -45,6 +45,7 @@
 
 <img width="1903" height="678" alt="image" src="https://github.com/user-attachments/assets/56340a31-1c78-43b5-bbe4-9f2c4087de35" />
 <img width="1903" height="616" alt="image" src="https://github.com/user-attachments/assets/049e6291-6023-4115-a083-3f0206a39d49" />
+<img width="952" height="499" alt="image" src="https://github.com/user-attachments/assets/c353b3be-30bd-4299-8b17-477bfc2dafbf" />
 <img width="952" height="499" alt="image" src="https://github.com/user-attachments/assets/30aceae5-02ce-4d7f-b97f-9cb5527f84b7" />
 
   - 토글:
