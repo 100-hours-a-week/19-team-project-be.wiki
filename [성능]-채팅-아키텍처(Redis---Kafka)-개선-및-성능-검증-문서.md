@@ -41,6 +41,31 @@
 
   ## 4. 부하테스트 결과 요약
 
+  ### 4.1 OFF(기존 경로: Redis/Kafka 비활성)
+
+<img width="1903" height="678" alt="image" src="https://github.com/user-attachments/assets/56340a31-1c78-43b5-bbe4-9f2c4087de35" />
+<img width="1903" height="616" alt="image" src="https://github.com/user-attachments/assets/049e6291-6023-4115-a083-3f0206a39d49" />
+<img width="952" height="499" alt="image" src="https://github.com/user-attachments/assets/30aceae5-02ce-4d7f-b97f-9cb5527f84b7" />
+
+  - 토글:
+    - APP_CHAT_REALTIME_REDIS_ENABLED=false
+    - APP_CHAT_PERSISTENCE_ASYNC_ENABLED=false
+  - 결과 요약:
+    - http_req_duration p95: 2.55s
+    - http_req_duration p99: 6.63s
+    - ws_connect_success: 59.49%
+    - stomp_connected: 18.98%
+    - ws_message_received: 41.56%
+    - ws_round_trip_ms p95: 9560ms 
+
+  ### 4.2 ON(개선 경로: Redis/Kafka 활성)
+
+  - 토글:
+    - APP_CHAT_REALTIME_REDIS_ENABLED=true
+    - APP_CHAT_PERSISTENCE_ASYNC_ENABLED=true
+  - 결과 요약:
+
+
   ### 시나리오
   - 최대 1000 VU burst
   - warmup → burst → sustain → cool-down
