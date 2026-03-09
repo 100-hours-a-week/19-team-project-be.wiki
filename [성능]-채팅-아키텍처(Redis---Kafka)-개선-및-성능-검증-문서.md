@@ -43,44 +43,92 @@
 
   ### 4.1 OFF(기존 경로: Redis/Kafka 비활성)
 
-<img width="1903" height="678" alt="image" src="https://github.com/user-attachments/assets/56340a31-1c78-43b5-bbe4-9f2c4087de35" />
-<img width="1903" height="616" alt="image" src="https://github.com/user-attachments/assets/049e6291-6023-4115-a083-3f0206a39d49" />
-<img width="952" height="499" alt="image" src="https://github.com/user-attachments/assets/c353b3be-30bd-4299-8b17-477bfc2dafbf" />
-<img width="952" height="499" alt="image" src="https://github.com/user-attachments/assets/30aceae5-02ce-4d7f-b97f-9cb5527f84b7" />
-
   - 토글:
-    - APP_CHAT_REALTIME_REDIS_ENABLED=false
-    - APP_CHAT_PERSISTENCE_ASYNC_ENABLED=false
+    - `APP_CHAT_REALTIME_REDIS_ENABLED=false`
+    - `APP_CHAT_PERSISTENCE_ASYNC_ENABLED=false`
+<img width="1029" height="743" alt="image" src="https://github.com/user-attachments/assets/a2f16add-e84a-4d5c-afa5-6e1e2f121da7" />
+<img width="1884" height="614" alt="image" src="https://github.com/user-attachments/assets/d1211744-e7ef-48cb-b598-baf4345e8351" />
+<img width="3768" height="614" alt="image" src="https://github.com/user-attachments/assets/d373172f-2551-4d8f-98e8-5520147e8be0" />
+
   - 결과 요약:
-    - http_req_duration p95: 2.55s
-    - http_req_duration p99: 6.63s
-    - ws_connect_success: 59.49%
-    - stomp_connected: 18.98%
-    - ws_message_received: 41.56%
-    - ws_round_trip_ms p95: 9560ms 
+      - http_req_duration p95: 19.26ms
+      - http_req_duration p99: 63.63ms
+      - http_req_failed: 0.00%
+      - stomp_connected: 98.22%
+      - ws_connect_success: 99.11%
+      - ws_message_received: 65.62%
+      - ws_round_trip_ms p95: 4766ms
+      - ws_round_trip_ms p99: 6402.52ms
+      - iteration_duration p95: 8.12s
+      - ws_sessions: 3236
+ 
 
   ### 4.2 ON(개선 경로: Redis/Kafka 활성)
 
   - 토글:
-    - APP_CHAT_REALTIME_REDIS_ENABLED=true
-    - APP_CHAT_PERSISTENCE_ASYNC_ENABLED=true
-  - 결과 요약:
+    - `APP_CHAT_REALTIME_REDIS_ENABLED=true`
+    - `APP_CHAT_PERSISTENCE_ASYNC_ENABLED=true`
+<img width="1029" height="743" alt="image" src="https://github.com/user-attachments/assets/c6e8cd1b-afc4-4870-9570-2e8e57e3580a" />
+<img width="3768" height="614" alt="image" src="https://github.com/user-attachments/assets/805797dc-df9c-4628-865c-ef24a87337b3" />
+<img width="3768" height="614" alt="image" src="https://github.com/user-attachments/assets/c168ea0e-bdd9-4721-bbe0-bc27625ccaf0" />
 
 
-  ### 시나리오
-  - 최대 1000 VU burst
-  - warmup → burst → sustain → cool-down
+  - 결과 요약
+    - `http_req_duration p95`: 77.4ms
+    - `http_req_duration p99`: 152.5ms
+    - `ws_connect_success`: 100.00%
+    - `stomp_connected`: 100.00%
+    - `ws_message_received`: 100.00%
+    - `ws_round_trip_ms p95`: 818.35ms
+    - `ws_round_trip_ms p99`: 1592.14ms
 
-  ### 관찰
-  - HTTP 경로는 상대적으로 안정 (`p95` 허용 범위 내)
-  - WS 구간 임계치 초과:
-    - `ws_connect_success`, `stomp_connected`, `ws_message_received` 미달
-    - `ws_round_trip_ms p95` 상승
 
+
+
+
+
+  ## 5. 비교 및 해석
   ### 해석
-  - 병목은 DB 저장보다 **WS 연결/구독/수신 단계**에서 먼저 발생
-  - Redis+Kafka 전환은 영속화 분리 측면에서 유효하나, 초고부하 구간 WS 안정화 추가 작업 필요
 
+  - 핵심 개선은 WS 품질 지표입니다.
+    ws_message_received와 ws_round_trip_ms가 크게 개선되어 ON에서 임계치를 안정적으로 통과했습니다.
+  - HTTP 지표(p95/p99)는 OFF보다 ON이 높지만, 절대값이 여전히 낮고(수십 ms) WS 안정성 개선 효과가 훨씬 큽니다.
+  - 결론적으로 Redis Pub/Sub + Kafka async persistence 전환은 실시간 채팅 전달 품질 개선에 유의미한 효과가 있습니다.
+
+  | 지표 | OFF (비활성) | ON (활성) | 개선폭 |
+  |---|---:|---:|---:|
+  | http_req_duration p95 | 19.26ms | 77.40ms | - |
+  | http_req_duration p99 | 63.63ms | 152.50ms | - |
+  | http_req_failed | 0.00% | 0.00% | 동일 |
+  | stomp_connected | 98.22% | 100.00% | +1.78%p |
+  | ws_connect_success | 99.11% | 100.00% | +0.89%p |
+  | ws_message_received | 65.62% | 100.00% | +34.38%p |
+  | ws_round_trip_ms p95 | 4766ms | 818.35ms | 약 82.8% 감소 |
+  | ws_round_trip_ms p99 | 6402.52ms | 1592.14ms | 약 75.1% 감소 |
+  | iteration_duration p95 | 8.12s | 1.77s | 약 78.2% 감소 |
+  | ws_sessions | 3236 | 19097 | 약 5.9배 |
+  ### 배치 저장 설정 및 커넥션 풀 관찰
+
+  - 배치 설정:
+    - `app.chat.persistence.async.batch-size: 200`
+    - `app.chat.persistence.async.flush-interval-ms: 150`
+
+  - 관찰 현상:
+    - Grafana에서 Hikari `active`가 순간적으로 상승(예: max 근접) 후 빠르게 하락하는 스파이크 패턴이 반복됨
+    - `pending`도 배치 flush 타이밍에 맞춰 단기 스파이크 발생
+
+  - 해석:
+    - 비동기 저장이 일정 주기(`flush-interval`)로 묶여 처리되면서 DB 커넥션 사용량이 계단형/파형으로 나타나는 정상적 패턴
+    - 핵심은 스파이크 “발생 여부”보다 “지속 시간/누적 여부”
+    - 이번 측정에서는 장시간 고정 포화나 timeout 누적 급증은 관찰되지 않음
+
+  - 후속 점검 포인트:
+    - `batch-size`와 `flush-interval-ms` 조합을 조정해 스파이크 폭 완화
+    - `hikaricp_connections_pending`, `hikaricp_connections_timeout_total` 장기 추세 모니터링
+
+  한 줄 요약 문장도 결론에 추가하면 좋아요:
+
+  - “배치 flush 주기에 따른 커넥션 풀 스파이크는 관찰되었으나, 지속 포화/timeout 누적은 없어 현재 설정에서 운영 가능 범위로 판단했다.”
 
   ---
 
@@ -93,6 +141,4 @@
 
   ---
 
-  ## 7. 결론
-  실시간 전달(Redis)과 영속화(Kafka) 분리를 통해 채팅 처리 구조를 확장 가능한 형태로 전환했습니다.
-  다만 1000 VU burst 수준에서는 WS 계층이 한계에 도달하므로, 다음 단계는 WS 처리 경로 튜닝과 운영 임계치 기반 최적화입니다.
+
