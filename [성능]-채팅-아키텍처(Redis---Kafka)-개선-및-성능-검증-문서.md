@@ -126,7 +126,7 @@
     ws_message_received와 ws_round_trip_ms가 크게 개선되어 ON에서 임계치를 안정적으로 통과했습니다.
   - HTTP 지표(p95/p99)는 OFF보다 ON이 높지만, 절대값이 여전히 낮고(수십 ms) WS 안정성 개선 효과가 훨씬 큽니다.
   - 결론적으로 Redis Pub/Sub + Kafka async persistence 전환은 실시간 채팅 전달 품질 개선에 유의미한 효과가 있습니다.
-
+ ### k6 지표 비교
   | 지표 | OFF (비활성) | ON (활성) | 개선폭 |
   |---|---:|---:|---:|
   | http_req_duration p95 | 19.26ms | 77.40ms | - |
@@ -139,7 +139,30 @@
   | ws_round_trip_ms p99 | 6402.52ms | 1592.14ms | 약 75.1% 감소 |
   | iteration_duration p95 | 8.12s | 1.77s | 약 78.2% 감소 |
   | ws_sessions | 3236 | 19097 | 약 5.9배 |
+
+ ### Grafana 지표 비교
+
+ | 지표 | OFF | ON | 변화 |
+  |---|---:|---:|---:|
+  | HTTP RPS (max) | 103 req/s | 620 req/s | +501.9% |
+  | HTTP Latency p95 (max) | 18.2 ms | 65.1 ms | +257.7% (증가) |
+  | WS Handshake RPS (max) | 34.3/s | 207/s | +503.5% |
+  | Hikari Active (max) | 25 | 40 | +60.0% |
+  | Hikari Timeout (5m) | 0 | 0 | 동일 |
+  | Process CPU (max) | 6.99% | 31.0% | +343.5% |
+  | JVM Heap Used (max) | 269 MiB | 441 MiB | +63.9% |
+  | Kafka Producer Throughput (max) | 0/s | 827/s | OFF=0이라 % 계산 불가 |
+
+  ### 한눈에 요약
+
+  - 처리량: HTTP RPS +501.9%, **WS Handshake RPS +503.5%**로 크게 증가
+  - 지연: HTTP p95(max)는 18.2ms → 65.1ms로 증가했지만, 절대값은 여전히 100ms 미만 구간
+  - 안정성: Hikari Timeout(5m)=0 유지, 커넥션 풀은 스파이크가 있어도 포화 고착은 없음
+  - 자원 사용량: **CPU +343.5%, Heap +63.9%**로 부하 증가에 비례해 상승
+  - Kafka: **OFF(0/s) → ON(827/s)**로, 비동기 영속화 경로가 실제로 동작함을 확인
+
   ### 배치 저장 설정 및 커넥션 풀 관찰
+
 
   - 배치 설정:
     - `app.chat.persistence.async.batch-size: 200`
