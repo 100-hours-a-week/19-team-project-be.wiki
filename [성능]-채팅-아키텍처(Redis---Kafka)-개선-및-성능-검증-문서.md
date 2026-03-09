@@ -38,10 +38,45 @@
     - `APP_CHAT_PERSISTENCE_ASYNC_ENABLED`
 
   ---
+  ## 4. 부하테스트 실행 조건 (k6)
 
-  ## 4. 부하테스트 결과 요약
+  ### 실행 명령어
+  ```bash
+  K6_WEB_DASHBOARD_EXPORT=chat-burst-300-fast.html \
+  k6 run -o web-dashboard monitoring/chat-burst.js \
+    -e BASE_URL="http://localhost:8080" \
+    -e USER_ID_START=201001 -e USER_ID_END=201500 \
+    -e SETUP_TIMEOUT=4m \
+    -e DEV_TOKEN_RETRIES=0 \
+    -e DEV_TOKEN_DELAY_MS=0 \
+    -e DEV_TOKEN_SKIP_ON_FAIL=true \
+    -e MIN_ISSUED_TOKENS=1 \
+    -e WARMUP_VUS=80 -e PEAK_VUS=300 -e SUSTAIN_VUS=150 \
+    -e WARMUP_DURATION=20s -e BURST_DURATION=20s -e SUSTAIN_DURATION=50s -e COOL_DURATION=20s \
+    -e WS_MESSAGES_PER_SESSION=2 -e WS_SEND_INTERVAL_MS=200 -e WS_SESSION_TIMEOUT_MS=8000
+```
 
-  ### 4.1 OFF(기존 경로: Redis/Kafka 비활성)
+  ### 파라미터 설명
+```
+  - BASE_URL: 테스트 대상 서버 주소
+  - USER_ID_START ~ USER_ID_END: dev token 발급 대상 사용자 범위
+  - SETUP_TIMEOUT: 사전 토큰 발급/채팅방 준비 최대 시간
+  - DEV_TOKEN_*: dev token 발급 재시도/지연 정책
+  - MIN_ISSUED_TOKENS: 최소 발급 성공 토큰 수 (미달 시 테스트 중단)
+  - WARMUP_VUS / PEAK_VUS / SUSTAIN_VUS: 단계별 가상 사용자 수
+  - WARMUP/BURST/SUSTAIN/COOL_DURATION: 단계별 지속 시간
+  - WS_MESSAGES_PER_SESSION: 세션당 전송 메시지 수
+  - WS_SEND_INTERVAL_MS: 메시지 전송 간격
+  - WS_SESSION_TIMEOUT_MS: 세션 타임아웃
+```
+  ### 유의사항
+
+  - OFF/ON 비교 시 위 명령은 동일하게 유지하고, 토글 값만 변경해야 함
+  - DEV_TOKEN_SKIP_ON_FAIL=true로 setup 실패를 스킵하므로, dev token issue 실패율은 별도 해석 필요
+  ---
+  ## 5. 부하테스트 결과 요약
+
+  ### 5.1 OFF(기존 경로: Redis/Kafka 비활성)
 
   - 토글:
     - `APP_CHAT_REALTIME_REDIS_ENABLED=false`
@@ -63,7 +98,7 @@
       - ws_sessions: 3236
  
 
-  ### 4.2 ON(개선 경로: Redis/Kafka 활성)
+  ### 5.2 ON(개선 경로: Redis/Kafka 활성)
 
   - 토글:
     - `APP_CHAT_REALTIME_REDIS_ENABLED=true`
@@ -83,11 +118,8 @@
     - `ws_round_trip_ms p99`: 1592.14ms
 
 
-
-
-
-
-  ## 5. 비교 및 해석
+  ---
+  ## 6. 비교 및 해석
   ### 해석
 
   - 핵심 개선은 WS 품질 지표입니다.
@@ -126,13 +158,11 @@
     - `batch-size`와 `flush-interval-ms` 조합을 조정해 스파이크 폭 완화
     - `hikaricp_connections_pending`, `hikaricp_connections_timeout_total` 장기 추세 모니터링
 
-  한 줄 요약 문장도 결론에 추가하면 좋아요:
-
   - “배치 flush 주기에 따른 커넥션 풀 스파이크는 관찰되었으나, 지속 포화/timeout 누적은 없어 현재 설정에서 운영 가능 범위로 판단했다.”
 
   ---
 
-  ## 6. 남은 과제
+  ## 7. 남은 과제
   1. WS 전용 성능 테스트 분리(REST 영향 제거)
   2. STOMP inbound/outbound executor 튜닝
   3. WS 연결 유지 전략 최적화(클라이언트 재연결 정책 포함)
