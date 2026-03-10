@@ -103,7 +103,9 @@
   - 토글:
     - `APP_CHAT_REALTIME_REDIS_ENABLED=true`
     - `APP_CHAT_PERSISTENCE_ASYNC_ENABLED=true`
-<img width="1029" height="743" alt="image" src="https://github.com/user-attachments/assets/c6e8cd1b-afc4-4870-9570-2e8e57e3580a" />
+<img width="1029" height="743" alt="image" src="https://github.com/user-attachments/assets/d91170ec-0cb8-499e-8850-8ec214bc07eb" />
+
+
 <img width="3768" height="614" alt="image" src="https://github.com/user-attachments/assets/805797dc-df9c-4628-865c-ef24a87337b3" />
 <img width="3768" height="614" alt="image" src="https://github.com/user-attachments/assets/c168ea0e-bdd9-4721-bbe0-bc27625ccaf0" />
 
